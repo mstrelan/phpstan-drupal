@@ -9,6 +9,7 @@ use function array_map;
 use function array_merge;
 use function array_values;
 use function file_exists;
+use function glob;
 use function is_array;
 use function is_dir;
 use function is_string;
@@ -42,6 +43,9 @@ class DrupalSite
 
     /** @var array<string, list<mixed>> */
     private array $serviceParameters = [];
+
+    /** @var array<string, array{class: string, storage?: string}>|null */
+    private ?array $entityTypes = null;
 
     public function getRoot(): string
     {
@@ -129,6 +133,28 @@ class DrupalSite
             }
         }
         return $directories;
+    }
+
+    /**
+     * The entity types declared with attributes in core and every module.
+     *
+     * Like the entity type manager, this only looks in the Entity directory of
+     * each core component and module.
+     *
+     * @return array<string, array{class: string, storage?: string}>
+     */
+    public function getEntityTypes(): array
+    {
+        if ($this->entityTypes === null) {
+            $root = $this->getRoot();
+            $directories = glob($root . '/core/lib/Drupal/Core/*/Entity', GLOB_ONLYDIR);
+            $directories = $directories === false ? [] : $directories;
+            foreach ($this->getModules() as $module) {
+                $directories[] = $root . '/' . $module->getPath() . '/src/Entity';
+            }
+            $this->entityTypes = (new EntityTypeDiscovery())->discover($directories);
+        }
+        return $this->entityTypes;
     }
 
     private function parseServiceYamls(): void

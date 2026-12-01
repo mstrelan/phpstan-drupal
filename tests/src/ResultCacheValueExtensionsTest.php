@@ -6,6 +6,7 @@ use mglaman\PHPStanDrupal\Drupal\ConfigSchemaResultCacheValueExtension;
 use mglaman\PHPStanDrupal\Drupal\ContainerParameterMap;
 use mglaman\PHPStanDrupal\Drupal\ContainerParameterResultCacheValueExtension;
 use mglaman\PHPStanDrupal\Drupal\DrupalSite;
+use mglaman\PHPStanDrupal\Drupal\EntityTypeResultCacheValueExtension;
 use mglaman\PHPStanDrupal\Drupal\Extension;
 use mglaman\PHPStanDrupal\Drupal\ExtensionListResultCacheValueExtension;
 use mglaman\PHPStanDrupal\Drupal\ServiceResultCacheValueExtension;
@@ -302,5 +303,50 @@ final class ResultCacheValueExtensionsTest extends TestCase
     public function testParameterValueIgnoresTheDefault(): void
     {
         self::assertSame($this->parameterValue([604800]), $this->parameterValue([3600]));
+    }
+
+    /**
+     * @param array<string, array{class: string, storage?: string}> $entityTypes
+     */
+    private function entityTypeValue(array $entityTypes, string $key): string
+    {
+        $site = new class ($entityTypes) extends DrupalSite {
+            /**
+             * @param array<string, array{class: string, storage?: string}> $entityTypes
+             */
+            public function __construct(private array $entityTypes)
+            {
+            }
+
+            public function getEntityTypes(): array
+            {
+                return $this->entityTypes;
+            }
+        };
+        return (new EntityTypeResultCacheValueExtension($site))->getValue($key);
+    }
+
+    public function testMissingEntityTypeHasAValue(): void
+    {
+        $missing = $this->entityTypeValue([], 'foo');
+        self::assertSame('missing', $missing);
+        self::assertNotSame($missing, $this->entityTypeValue(['foo' => ['class' => 'Drupal\foo\Foo']], 'foo'));
+    }
+
+    /**
+     * @dataProvider entityTypeKeys
+     */
+    public function testEntityTypeValue(string $key, bool $changes): void
+    {
+        $before = ['foo' => ['class' => 'Drupal\foo\Foo'], 'bar' => ['class' => 'Drupal\foo\Bar']];
+        $after = ['foo' => ['class' => 'Drupal\foo\Foo', 'storage' => 'Drupal\foo\FooStorage']] + $before;
+        self::assertSame($changes, $this->entityTypeValue($before, $key) !== $this->entityTypeValue($after, $key));
+    }
+
+    public static function entityTypeKeys(): \Generator
+    {
+        yield 'the changed entity type' => ['foo', true];
+        yield 'another entity type' => ['bar', false];
+        yield 'all entity types' => [EntityTypeResultCacheValueExtension::ALL, true];
     }
 }

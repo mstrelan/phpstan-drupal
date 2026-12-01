@@ -6,6 +6,7 @@ use Drupal;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\ContentEntityStorageInterface;
 use mglaman\PHPStanDrupal\Drupal\EntityDataRepository;
+use mglaman\PHPStanDrupal\Drupal\EntityTypeResultCacheValueExtension;
 use mglaman\PHPStanDrupal\Type\EntityQuery\ConfigEntityQueryType;
 use mglaman\PHPStanDrupal\Type\EntityQuery\ContentEntityQueryType;
 use mglaman\PHPStanDrupal\Type\EntityQuery\EntityQueryType;
@@ -71,6 +72,7 @@ class DrupalStaticEntityQueryDynamicReturnTypeExtension implements DynamicStatic
             return new EntityQueryType($className);
         }
         $entityTypeId = $type->getConstantStrings()[0]->getValue();
+        $scope->trackValueDependency(EntityTypeResultCacheValueExtension::class, $entityTypeId);
         $entityType = $this->entityDataRepository->get($entityTypeId);
         $entityStorageType = $entityType->getStorageType();
         if ($entityStorageType === null) {

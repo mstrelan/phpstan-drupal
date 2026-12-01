@@ -7,6 +7,7 @@ namespace mglaman\PHPStanDrupal\Type;
 use Drupal\Core\Config\Entity\ConfigEntityInterface;
 use Drupal\Core\Entity\EntityRepositoryInterface;
 use mglaman\PHPStanDrupal\Drupal\EntityDataRepository;
+use mglaman\PHPStanDrupal\Drupal\EntityTypeResultCacheValueExtension;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
@@ -80,6 +81,7 @@ final class EntityRepositoryReturnTypeExtension implements DynamicMethodReturnTy
 
         $resolvedTypes = [];
         foreach ($entityIdArg->getConstantStrings() as $constantStringType) {
+            $scope->trackValueDependency(EntityTypeResultCacheValueExtension::class, $constantStringType->getValue());
             $classType = $this->entityDataRepository->get($constantStringType->getValue())->getClassType();
             if ($classType === null) {
                 // The entity type ID is unknown, so nothing can be narrowed.

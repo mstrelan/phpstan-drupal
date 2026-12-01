@@ -15,8 +15,20 @@ final class EntityDataRepository
      */
     private array $entityData = [];
 
-    public function __construct(array $entityMapping)
+    /**
+     * @param array<string, array{class: string, storage?: string}> $entityMapping
+     *   The configured mapping. Each key it sets wins over the discovered entity
+     *   type, so a project can correct one, for example after
+     *   hook_entity_type_alter(). A key it leaves out, such as storage, still
+     *   comes from discovery.
+     */
+    public function __construct(array $entityMapping, ?DrupalSite $site = null)
     {
+        if ($site !== null) {
+            foreach ($site->getEntityTypes() as $entityTypeId => $discovered) {
+                $entityMapping[$entityTypeId] = ($entityMapping[$entityTypeId] ?? []) + $discovered;
+            }
+        }
         foreach ($entityMapping as $entityTypeId => $entityData) {
             $this->entityData[$entityTypeId] = new EntityData(
                 $entityTypeId,

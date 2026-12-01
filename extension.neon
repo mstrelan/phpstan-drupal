@@ -363,6 +363,10 @@ services:
 		tags:
 			- phpstan.resultCacheValueExtension
 	-
+		class: mglaman\PHPStanDrupal\Drupal\EntityTypeResultCacheValueExtension
+		tags:
+			- phpstan.resultCacheValueExtension
+	-
 		class: mglaman\PHPStanDrupal\Rules\Drupal\ExtensionListDependencyRule
 		tags:
 			- phpstan.rules.rule
@@ -370,6 +374,7 @@ services:
 		class: mglaman\PHPStanDrupal\Drupal\EntityDataRepository
 		arguments:
 			entityMapping: %drupal.entityMapping%
+			site: @mglaman\PHPStanDrupal\Drupal\DrupalSite
 	-
 		class: mglaman\PHPStanDrupal\Type\EntityTypeId\EntityTypeIdTypeNodeResolverExtension
 		tags:

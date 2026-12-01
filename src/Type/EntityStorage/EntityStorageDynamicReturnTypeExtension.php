@@ -5,7 +5,9 @@ namespace mglaman\PHPStanDrupal\Type\EntityStorage;
 use Drupal\Core\Config\Entity\ConfigEntityStorageInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use mglaman\PHPStanDrupal\Drupal\EntityDataRepository;
+use mglaman\PHPStanDrupal\Drupal\EntityTypeResultCacheValueExtension;
 use PhpParser\Node\Expr\MethodCall;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
@@ -76,19 +78,24 @@ class EntityStorageDynamicReturnTypeExtension implements DynamicMethodReturnType
         if ($callerType instanceof UnionType) {
             $types = [];
             foreach ($callerType->getTypes() as $storageType) {
-                $types[] = $this->resolveForStorage($methodReflection, $storageType, $declaredReturnType);
+                $types[] = $this->resolveForStorage($methodReflection, $storageType, $declaredReturnType, $scope);
             }
             return TypeCombinator::union(...$types);
         }
 
-        return $this->resolveForStorage($methodReflection, $callerType, $declaredReturnType);
+        return $this->resolveForStorage($methodReflection, $callerType, $declaredReturnType, $scope);
     }
 
-    private function resolveForStorage(MethodReflection $methodReflection, Type $storageType, Type $declaredReturnType): Type
+    /**
+     * @param Scope&DependencyTracker $scope
+     */
+    private function resolveForStorage(MethodReflection $methodReflection, Type $storageType, Type $declaredReturnType, Scope $scope): Type
     {
         if ($storageType instanceof EntityStorageType) {
+            $scope->trackValueDependency(EntityTypeResultCacheValueExtension::class, $storageType->getEntityTypeId());
             $type = $this->entityDataRepository->get($storageType->getEntityTypeId())->getClassType();
         } else {
+            $scope->trackValueDependency(EntityTypeResultCacheValueExtension::class, EntityTypeResultCacheValueExtension::ALL);
             $type = $this->entityDataRepository->resolveClassTypeFromStorage($storageType);
         }
         if ($type === null) {

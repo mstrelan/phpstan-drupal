@@ -480,13 +480,19 @@ public function getEntityTypeId(): string {
 }
 ```
 
-Known entity type IDs are sourced from the `drupal.entityMapping` parameter. See [Entity storage mappings](#entity-storage-mappings) for how to register custom entity types so their IDs are also recognized.
+Known entity type IDs are the discovered entity types plus the `drupal.entityMapping` parameter. See [Entity storage mappings](#entity-storage-mappings).
 
 ### Entity storage mappings.
 
 The `EntityTypeManagerGetStorageDynamicReturnTypeExtension` service helps map dynamic return types. This inspects the
-passed entity type ID and tries to return a known storage class, besides the default `EntityStorageInterface`. The
-default mapping can be found in `extension.neon`. For example:
+passed entity type ID and tries to return a known storage class, besides the default `EntityStorageInterface`.
+
+Entity types declared with the `#[ContentEntityType]`, `#[ConfigEntityType]` or `#[EntityType]` attribute are
+discovered automatically, in the `src/Entity` directory of every module, including custom, contrib and test modules.
+The entity type ID must be a string literal, and the storage handler a `::class` constant or a string. Discovery does
+not find entity types declared with annotations, or see changes made by `hook_entity_type_alter()`. Map those in
+`drupal.entityMapping`. A key you set there wins over the discovered value; a key you leave out, such as `storage`,
+still comes from discovery. The default mapping can be found in `extension.neon`. For example:
 
 ```
 parameters:
@@ -506,8 +512,8 @@ parameters:
 				storage: Drupal\user\UserStorage
 ```
 
-To add support for custom entities, you may add the same definition in your project's `phpstan.neon`. See the following
-example for adding a mapping for Search API:
+To add support for entity types that discovery doesn't find, you may add the same definition in your project's
+`phpstan.neon`. See the following example for adding a mapping for Search API:
 
 ```
 parameters:
@@ -551,7 +557,7 @@ parameters:
 				storage: Drupal\user\UserStorage
 ```
 
-To add support for custom entities, you may add the same definition in your project's `phpstan.neon` likewise.
+Entity types that discovery doesn't find can be added to your project's `phpstan.neon` likewise.
 
 ### Providing entity type mappings for a contrib module
 

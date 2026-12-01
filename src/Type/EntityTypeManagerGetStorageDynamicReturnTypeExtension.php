@@ -4,6 +4,7 @@ namespace mglaman\PHPStanDrupal\Type;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use mglaman\PHPStanDrupal\Drupal\EntityDataRepository;
+use mglaman\PHPStanDrupal\Drupal\EntityTypeResultCacheValueExtension;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
@@ -51,6 +52,7 @@ class EntityTypeManagerGetStorageDynamicReturnTypeExtension implements DynamicMe
 
         $types = [];
         foreach ($constantStrings as $constantString) {
+            $scope->trackValueDependency(EntityTypeResultCacheValueExtension::class, $constantString->getValue());
             $storageType = $this->entityDataRepository->get($constantString->getValue())->getStorageType();
             if ($storageType === null) {
                 // An unknown entity type ID. Once one member is unknown the

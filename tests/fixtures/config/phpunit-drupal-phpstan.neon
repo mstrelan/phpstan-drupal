@@ -12,6 +12,8 @@ parameters:
 				storage: Drupal\phpstan_fixtures\CustomConfigEntityStorage
 			content_entity_using_default_storage:
 				class: Drupal\phpstan_fixtures\Entity\ContentEntityUsingDefaultStorage
+			attribute_entity_mapped_without_storage:
+				class: Drupal\phpstan_fixtures\Entity\AttributeEntityMappedWithoutStorage
 includes:
 	- ../../../extension.neon
 	- ../../../rules.neon
